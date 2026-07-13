@@ -1,5 +1,6 @@
 import bcrypt from "bcrypt";
 import pool from "../config/db.js";
+import { generateToken } from "../utils/jwt.js";
 
 // ==========================
 // Register User
@@ -87,18 +88,52 @@ export const loginUser = async (req, res) => {
             });
         }
 
-        res.status(200).json({
-            message: "Login Successful",
-            user: {
-                id: user.id,
-                username: user.username,
-                email: user.email
-            }
-        });
+        // Generate JWT Token
+const token = generateToken(user);
+
+res.status(200).json({
+    message: "Login Successful",
+    token,
+    user: {
+        id: user.id,
+        username: user.username,
+        email: user.email
+    }
+});
 
     } catch (error) {
         res.status(500).json({
             message: error.message
         });
+    }
+};
+// ==========================
+// User Profile
+// ==========================
+export const getProfile = async (req, res) => {
+    try {
+
+        const result = await pool.query(
+            "SELECT id, username, email, created_at FROM users WHERE id = $1",
+            [req.user.id]
+        );
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({
+                message: "User not found"
+            });
+        }
+
+        res.status(200).json({
+            message: "Profile Fetched Successfully",
+            user: result.rows[0]
+        });
+
+    } catch (error) {
+
+        res.status(500).json({
+            message: error.message
+        });
+
     }
 };
